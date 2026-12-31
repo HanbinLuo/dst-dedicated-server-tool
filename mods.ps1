@@ -1,4 +1,4 @@
-﻿param([string]$Items, [switch]$DownloadOnly, [switch]$InstallOnly, [ValidateSet('Auto','Local','SteamCMD')] [string]$Source = 'Auto', [switch]$Deploy)
+﻿param([string]$Items, [switch]$DownloadOnly, [switch]$InstallOnly, [ValidateSet('Auto','Local','SteamCMD')] [string]$Source = 'Auto', [switch]$Deploy, [ValidatePattern('^[a-f0-9]{24}$')] [string]$Stage)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\sources.ps1"
 $server = Join-Path $PSScriptRoot 'server'
@@ -40,8 +40,18 @@ if ($Source -eq 'SteamCMD' -and !$InstallOnly) {
     $commands = @('+login','anonymous')
     foreach ($id in $ids) { $commands += @('+workshop_download_item','322330',$id,'validate') }
     $commands += '+quit'
-    & "$PSScriptRoot\steamcmd\steamcmd.exe" @commands
+    $output = & "$PSScriptRoot\steamcmd\steamcmd.exe" @commands
+    if ($Stage) {
+        foreach ($id in $ids) {
+            if (!($output -match "Success\.\s+Downloaded item $id\b")) { throw "Steam did not confirm item $id" }
+        }
+    } else { $output | Out-Host }
     if ($LASTEXITCODE -ne 0) { throw "SteamCMD returned $LASTEXITCODE" }
+}
+if ($Stage) {
+    $server = Join-Path $PSScriptRoot "ModUpdate\$Stage"
+    if (Test-Path -LiteralPath $server) { throw 'Update staging directory already exists.' }
+    [IO.Directory]::CreateDirectory("$server\mods") | Out-Null
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 foreach ($id in $ids) {
@@ -65,10 +75,16 @@ foreach ($id in $ids) {
         $ugc = Join-Path $server "ugc_mods\Cluster_1\$shard"
         $dest = Join-Path $ugc "content\322330\$id"
         [IO.Directory]::CreateDirectory($dest) | Out-Null
-        Get-ChildItem -LiteralPath $itemDir -Force | Copy-Item -Destination $dest -Force -Recurse
+        if ($Stage) {
+            # Windows PowerShell's Copy-Item can fail beyond MAX_PATH in staging.
+            & "$env:windir\System32\robocopy.exe" $itemDir $dest /E /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+            if ($LASTEXITCODE -ge 8) { throw "Cannot stage Workshop item $id" }
+        } else {
+            Get-ChildItem -LiteralPath $itemDir -Force | Copy-Item -Destination $dest -Force -Recurse
+        }
         Copy-Item -LiteralPath "$workshop\appworkshop_322330.acf" -Destination $ugc -Force
     }
 }
-if (!$Items -and !$DownloadOnly -and !$InstallOnly) {
+if (!$Stage -and !$Items -and !$DownloadOnly -and !$InstallOnly) {
     [IO.File]::WriteAllText($modSource,$Source,[Text.Encoding]::ASCII)
 }

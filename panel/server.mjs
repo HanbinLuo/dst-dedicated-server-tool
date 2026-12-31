@@ -8,7 +8,9 @@ import {randomBytes} from 'node:crypto'
 import {root,cluster,shards,config,validate,save,roomPassword} from './settings.mjs'
 import {history,restore,recover} from './snapshots.mjs'
 import {createRoster} from './players.mjs'
+import {createUpdates} from './updates.mjs'
 
+const updates=createUpdates(root)
 const roster = createRoster(cluster,shards)
 const run = promisify(execFile)
 const host = '127.0.0.1:17888'
@@ -99,7 +101,7 @@ function state() {
   const paused = worlds.some(w=>w.paused)
   const pauseStatus = !ready ? '' : worlds.every(w=>w.paused) ? '手动暂停' :
     paused ? '暂停未同步' : worlds.every(w=>w.idle) && settings.pause ? '无人自动暂停' : ''
-  return {settings,running,status,worlds,players,online:players?.length ?? lobbyCount,lobbyCount,busy,ready,paused,pauseStatus,history:history(),
+  return {settings,updates:updates.status(settings.revision),running,status,worlds,players,online:players?.length ?? lobbyCount,lobbyCount,busy,ready,paused,pauseStatus,history:history(),
     version:read(path.join(root,'server','version.txt')).trim()}
 }
 
@@ -163,6 +165,39 @@ async function action(data) {
   if (busy) throw new Error('上一项操作还在执行')
   const {running,settings,ready} = state()
   const operation = data.operation
+  if (operation==='checkMods' || operation==='updateMods') {
+    if (running && !ready) throw new Error('请等待两个世界连接完成')
+    if (settings.revision!==data.revision) throw new Error('设置已更改，请刷新页面')
+    if (operation==='checkMods') {
+      const local=updates.status(settings.revision).source==='Local'
+      busy=local?'正在检查本机模组缓存':'正在从 Steam 下载并校验模组'
+      await updates.check(settings,async(ids,key)=>{
+        try { await powershell('mods.ps1',['-Items',ids.join(','),'-Stage',key],600000) }
+        catch { throw new Error(local?'缓存不完整，请先在 Steam 订阅并更新所有已启用的模组。原文件未修改。':'Steam 下载或校验失败，请检查网络或模组编号。原文件未修改。') }
+      })
+      return
+    }
+    if (running!==data.restart) throw new Error('开服状态已变化，请重新确认更新')
+    if (running && state().paused) throw new Error('请先解除手动暂停，或保存关服后更新')
+    busy='正在核对待更新的模组'
+    updates.verify(data.key,settings.revision)
+    if (running) await control('Stop')
+    let undo
+    try {
+      busy='正在备份并更新模组'
+      await powershell('control.ps1',['CheckStopped'],10000)
+      undo=updates.apply(data.key,config().revision)
+      if (running) await control('Start')
+    } catch (error) {
+      if (running && !workers().some(Boolean) && !error.message.startsWith('模组恢复失败')) {
+        undo?.()
+        await control('Start')
+      }
+      throw error
+    }
+    updates.clear()
+    return
+  }
   if (operation==='rollback') {
     if (running && !ready) throw new Error('请等待地表与洞穴连接完成')
     return rollback(data,running)
@@ -237,8 +272,8 @@ const server = http.createServer(async (req,res) => {
       body += chunk
       if (body.length > 65536) return send(413,{})
     }
-    if (busy) return send(409,{error:'操作进行中，请稍候'})
     const data = JSON.parse(body)
+    if (busy) return send(409,{error:'操作进行中，请稍候'})
     if (data.operation === 'viewPassword') return send(200,{password:roomPassword()})
     try { await action(data) } finally { busy = '' }
     send(200,state())

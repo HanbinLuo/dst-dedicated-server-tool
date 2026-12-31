@@ -57,6 +57,7 @@ function notify(text=''){
 function changed(value=true){
   dirty=value
   $('saveBar').hidden=!dirty
+  if(current)renderUpdates(current)
 }
 function dialog(title,content,ok,onSubmit){
   $('dialogTitle').textContent=title
@@ -338,6 +339,47 @@ function renderSnapshots(data){
   $('previous').hidden=!archives.length
   $('archives').replaceChildren(...archives.map(snapshotRow))
 }
+function renderUpdates(data){
+  const info=data.updates
+  const local=info?.source==='Local'
+  const count=info?.changes?.length || 0
+  const locked=!!data.busy||sending||dirty||(data.running&&!data.ready)
+  $('checkMods').disabled=locked||!data.settings.mods.some(m=>m.enabled)
+  $('updateMods').disabled=locked||data.paused
+  $('updateMods').hidden=!count
+  $('updateMods').textContent='应用更新 ('+count+')'
+  const text=dirty?'请先保存或撤销当前修改。':
+    data.busy|| (info?.time ? '已检查 '+info.count+' 个模组 · '+(count?count+' 个有变化':'文件一致') :
+    local?'本机 Steam 库 · 请先在 Steam 完成下载':'SteamCMD · 检查时下载并校验已启用的模组')
+  $('updateHint').textContent=text
+  $('updateHint').title=info?.time?formatTime.format(info.time):''
+  $('changes').replaceChildren(...(info?.changes||[]).map(change=>{
+    const row=el('div','row')
+    const meta=change.current && change.next && change.current!==change.next?
+      change.current+' → '+change.next:'文件有变化'
+    row.append(el('span','',change.name),el('code','',meta))
+    return row
+  }))
+  if(count&&data.paused)$('updateHint').textContent+=' · 解除手动暂停后可更新'
+  const last=data.history.points[0]
+  $('latestSave').textContent=last?'#'+last.number+' · 第 '+last.day+' 天 · '+formatTime.format(last.time):'等待两个世界保存'
+  $('quickSave').disabled=!!data.busy||sending||!data.ready
+}
+$('quickSave').onclick=()=>execute({operation:'snapshot'})
+$('openHistory').onclick=()=>show('snapshots')
+$('checkMods').onclick=()=>execute({operation:'checkMods',revision:draft.revision})
+$('updateMods').onclick=()=>{
+  const names=current.updates.changes.map(change=>change.name).join('、')
+  const impact=current.running?'将保存关服，备份旧模组并重启。在线玩家需要重新加入。':'将备份旧模组并更新，完成后保持关服。'
+  confirmAction('确认更新模组',names+'。'+impact,{operation:'updateMods',revision:draft.revision,key:current.updates.key,restart:current.running})
+}
+$('copySave').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText('c_save()')
+    $('copySave').textContent='已复制'
+    setTimeout(()=>$('copySave').textContent='复制命令',1800)
+  }catch{window.getSelection().selectAllChildren($('saveCommand'));notify('请按 Ctrl+C 复制选中的命令。')}
+}
 function render(data){
   current=data
   const {settings,running,status,online,busy}=data
@@ -372,6 +414,7 @@ function render(data){
   $('settings').inert=$('modlist').inert=!!busy||sending
   renderLogs()
   renderSnapshots(data)
+  renderUpdates(data)
 }
 async function request(body){
   const response=await fetch(body?'/api/action':'/api/status',body?{
@@ -390,6 +433,8 @@ async function execute(payload){
     if(payload.operation==='save'){dirty=false;draft=null}
     render(result)
     const messages={
+      checkMods:result.updates?.changes?.length?'已准备更新，请核对模组清单后再应用。':'已校验，当前模组与来源一致，无需重启。',
+      updateMods:result.running?'模组已更新，服务器正在启动。请等待两个世界连接。':'模组已更新，服务器保持关闭。',
       save:'设置已保存。',pause:'地表和洞穴均已手动暂停。',
       resume:result.pauseStatus==='无人自动暂停'?'已解除手动暂停，玩家加入后游戏继续。':'已解除手动暂停。',
       snapshot:'地表和洞穴已保存快照 #'+result.history.points[0]?.number+'。',

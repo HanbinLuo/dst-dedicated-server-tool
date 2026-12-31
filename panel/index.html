@@ -46,11 +46,27 @@
     <section class="card mods">
       <div class="row"><h2>服务器模组 <small id="modcount"></small></h2><button class="text" id="add"><i data-icon="plus"></i>添加模组</button></div>
       <div id="modlist"></div>
+      <div class="updateBlock">
+        <div class="row updateActions">
+          <span id="updateHint"></span>
+          <button id="checkMods" disabled><i data-icon="refresh"></i>检查更新</button>
+          <button id="updateMods" class="primary" hidden>应用更新</button>
+        </div>
+        <div id="changes"></div>
+      </div>
+      <div class="quickSave">
+        <div><button class="text" id="openHistory">最近存档<i data-icon="chevron"></i></button><small id="latestSave"></small></div>
+        <button id="quickSave" disabled><i data-icon="save"></i>立即存档</button>
+      </div>
     </section>
   </div>
   <section class="card" id="snapshots" hidden>
     <div class="row"><h2>存档快照</h2><button class="primary" id="snapshot" disabled><i data-icon="save"></i>立即存档</button></div>
-    <p class="hint">地表与洞穴同步回滚。回滚前会备份当前进度，运行中的服务器将保存并重启。</p>
+    <div class="saveGuide">
+      <div><b>自动保存</b><p>默认每个游戏日开始时同步存档，正常速度约 8 分钟一天。暂停时不计时。</p></div>
+      <div><b>游戏内手动保存</b><p>管理员按 <kbd>~</kbd> 打开远程控制台，输入 <code id="saveCommand">c_save()</code> 后回车。<button class="text" id="copySave">复制命令</button></p></div>
+    </div>
+    <p class="hint">仅显示地表和洞穴均已保存的快照。回滚前会备份当前进度，运行中的服务器将保存并重启。</p>
     <div id="points"></div>
     <div id="previous" hidden>
       <h2>回滚前备份</h2>

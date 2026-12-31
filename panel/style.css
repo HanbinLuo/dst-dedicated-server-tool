@@ -143,3 +143,20 @@ dialog::backdrop{background:#050909b8;backdrop-filter:blur(3px)}
 .adminDiff{white-space:pre-line;overflow-wrap:anywhere}
 textarea{width:100%;color:inherit;font:14px/1.6 Consolas,monospace;background:#111717;border:1px solid #3d4745;border-radius:8px;padding:10px;resize:vertical}
 textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mods{display:flex;flex-direction:column;min-width:0}
+.updateBlock{border-top:1px solid var(--border);padding:17px 0}
+.updateActions,.quickSave{gap:12px;flex-wrap:wrap}
+.updateActions button,.quickSave>button{padding:8px 14px;font-size:13px}
+#updateHint{font-size:13px;margin-right:auto;flex:1 1 160px}
+#changes .row{font-size:13px;color:#c6d6cf;gap:8px;margin-top:6px}
+#changes code{color:var(--mint)}
+.quickSave{display:flex;align-items:center;justify-content:space-between;background:#151b1a;border-radius:12px;padding:14px 16px;margin-top:auto}
+.quickSave>button{color:var(--gold);border-color:#655439;background:#352d21}
+.quickSave>button:hover{background:#453928}
+.saveGuide{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.saveGuide>div{background:#14201d;padding:14px 18px;border-radius:12px;border:1px solid #344840}
+.saveGuide b{color:var(--mint)}
+.saveGuide p{margin-top:6px;line-height:1.9;color:#c1d0cb;font-size:13px}
+.saveGuide code,kbd{font:14px Consolas,monospace;background:#0e1513;color:#f2debb;padding:2px 6px;border-radius:4px;user-select:all}
+#copySave{display:inline-block}
+@media(max-width:700px){.saveGuide{grid-template-columns:1fr}.quickSave{padding:12px}.updateActions button,.quickSave>button{padding:8px 10px}.mods>.row{flex-wrap:wrap;gap:7px}}
