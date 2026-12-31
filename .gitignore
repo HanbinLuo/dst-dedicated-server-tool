@@ -15,3 +15,6 @@ cluster.ini
 *.7z
 *.lnk
 .DS_Store
+/source.txt
+/mod-source.txt
+/install.pending

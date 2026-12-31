@@ -1,12 +1,12 @@
 # 荒野营地 · 饥荒联机版 Windows 专服
 
-Windows 饥荒联机版专用服务器开服工具，包含 SteamCMD 安装、一键部署、模组管理、本地网页控制台、手动暂停、同步存档和安全回滚。
+Windows 饥荒联机版专用服务器开服工具，支持复用本机 Steam 库或自动安装 SteamCMD，提供一键部署、模组管理、本地网页控制台、手动暂停、同步存档和安全回滚。
 
 ## 让 AI 一句话完成部署
 
 把下面这段话复制给能操作目标 Windows 电脑的 AI 助手。部署时，你需要在本机登录 Klei、输入令牌并确认防火墙提示。
 
-> 请从 https://github.com/HanbinLuo/dst-dedicated-server-tool 拉取 Windows 饥荒联机版专服工具，阅读仓库中的 `skills/dst-dedicated-server/SKILL.md`，先检查已有存档和运行状态，确认可安全部署后打开 `一键部署.cmd`，引导我在 Klei 官网生成令牌并在本机安装窗口输入令牌和管理员 ID，完成 SteamCMD、服务端、模组和 Windows 防火墙安装，启动地表与洞穴并验证两个世界已连接。不要在聊天中索取或上传令牌、密码、管理员 ID、存档、日志或本机路径。
+> 请从 https://github.com/HanbinLuo/dst-dedicated-server-tool 拉取 Windows 饥荒联机版专服工具，阅读仓库中的 `skills/dst-dedicated-server/SKILL.md`，检查已有存档和运行状态，运行 `检查安装环境.cmd`，确认可安全部署后打开 `一键部署.cmd`，优先复用 Steam 库和模组缓存，缺少文件时再引导我选择下载方式，在本机导入 Klei 配置包或隐藏输入令牌，设置管理员 ID 和 Windows 防火墙，启动地表与洞穴并验证两个世界已连接。不要在聊天中索取或上传令牌、密码、管理员 ID、存档、日志或本机路径。
 
 部署完成后，AI 应打开 `http://127.0.0.1:17888/`，并确认面板显示地表、洞穴已连接。
 
@@ -16,10 +16,31 @@ Windows 饥荒联机版专用服务器开服工具，包含 SteamCMD 安装、�
 
 ## 在另一台电脑部署
 
-1. 在 Windows 10 或 11 的 64 位系统中解压整个压缩包，预留约 10 GB 空间。双击「一键部署.cmd」。如 Windows 将下载的脚本标记为来自 Internet，核实来源后可在压缩包属性中解除锁定，再重新解压。
-2. 按提示在 [Klei 服务器管理页](https://accounts.klei.com/account/game/servers?game=DontStarveTogether) 用 Steam 登录并创建专服，将服务器令牌粘贴到本机窗口。管理员的 Klei ID 以 `KU_` 开头，可用逗号或空格分隔多个 ID，也可回车跳过并稍后在面板添加。
-3. 脚本生成随机房间密码和世界间通信密钥。首次安装从 Node.js 官网下载经过 SHA-256 校验的独立运行时，从 Steam 下载 SteamCMD、服务端 343050 和创意工坊 322330 的模组。下载中断后可以重新运行。
-4. 根据提示选择是否允许 Windows 专用网络上的游戏入站连接。浏览器打开后，点击「启动服务器」。等待地表、洞穴均为「已连接」，再从游戏大厅按房间名搜索。首次启动和创意工坊更新可能需要几分钟。
+**无需预装 SteamCMD。** 解压后可先双击「检查安装环境.cmd」，查看 Steam 库、预设模组缓存和面板运行时是否齐全。这一步只读，不会开服。
+
+| 电脑上已有的内容 | 双击「一键部署.cmd」后 |
+| --- | --- |
+| 已用本工具部署的独立专服 | 沿用已有程序、世界和更新来源，运行中会提示先保存关服 |
+| Steam 版《饥荒联机版》或专服工具 | 检查是否包含完整的 64 位专服程序，优先使用较新版本，版本相同时优先专服工具。复制到独立目录，不修改 Steam 游戏目录 |
+| 没有可用的本地专服文件 | 可以退出，先在 Steam 安装游戏或工具「Don't Starve Together Dedicated Server」。也可按回车，由安装器下载 SteamCMD 并匿名安装专服 343050 |
+
+1. 在 64 位 Windows 10 或 11 上预留约 10 GB 空间，解压完整部署包，双击「一键部署.cmd」。如 Windows 拦截下载的脚本，核实来源后可在压缩包属性中解除锁定，再重新解压。
+2. 在 [Klei 服务器管理页](https://accounts.klei.com/account/game/servers?game=DontStarveTogether) 登录并创建专服。将 `MyDediServer.zip` 或 `cluster_token.txt` 的路径填入本机窗口，或直接回车进入隐藏输入，再粘贴令牌。安装器只读取 ZIP 中唯一的令牌文件，保留工具预设和已有世界。已有非空令牌时跳过该步骤。不要分享配置包。
+3. 输入一个或多个以 `KU_` 开头的管理员 ID，用逗号或空格分隔，也可回车跳过。新世界的密码和通信密钥在本机生成。首次安装还会从 Node.js 官网下载并校验面板运行时。
+4. 使用本地 Steam 库时，安装器优先复用创意工坊缓存。模组不齐时可以按下方清单订阅、等 Steam 下载完成后重新部署，或输入 `Y` 让 SteamCMD 负责模组下载和更新。使用 SteamCMD 安装专服时，模组也由 SteamCMD 匿名下载。
+5. 按提示选择是否允许 Windows 专用网络的游戏入站连接。面板打开后点击「启动服务器」，等待地表和洞穴均显示「已连接」。房间密码可在「服务器设置」查看。
+
+**后续更新**请先保存关服。本地安装时先在 Steam 完成游戏或专服工具更新，再运行「更新服务器.cmd」同步文件。使用本地模组时，新增模组前先在 Steam 完成订阅和下载。SteamCMD 安装的专服继续使用原更新方式。
+
+需要明确指定来源时，可在解压目录的 PowerShell 中运行以下命令。
+
+```powershell
+# 仅用 Steam 库和创意工坊缓存，缺少文件就停止，不下载 SteamCMD
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1 -Source Local
+
+# 使用 SteamCMD 安装或校验专服，适合没有 Steam 桌面客户端的主机
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1 -Source SteamCMD
+```
 
 ## 世界预设与服务器模组
 
@@ -34,7 +55,7 @@ Windows 饥荒联机版专用服务器开服工具，包含 SteamCMD 安装、�
 
 ### 已启用的 8 个模组
 
-地表和洞穴使用相同的参数。下表版本来自核对时的本机安装文件。安装器按编号从 Steam 创意工坊下载，后续版本可能变化。点击编号可打开对应的创意工坊页面。
+地表和洞穴使用相同的参数。下表版本来自核对时的本机安装文件。安装器按编号使用本地缓存或下载对应模组，后续版本可能变化。点击编号可打开对应的创意工坊页面。
 
 | 模组 | 创意工坊 ID | 核对版本 | 当前设置 |
 | --- | --- | --- | --- |

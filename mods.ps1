@@ -1,5 +1,6 @@
-param([string]$Items, [switch]$DownloadOnly, [switch]$InstallOnly)
+﻿param([string]$Items, [switch]$DownloadOnly, [switch]$InstallOnly, [ValidateSet('Auto','Local','SteamCMD')] [string]$Source = 'Auto', [switch]$Deploy)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\sources.ps1"
 $server = Join-Path $PSScriptRoot 'server'
 $setup = Join-Path $server 'mods\dedicated_server_mods_setup.lua'
 $workshop = Join-Path $PSScriptRoot 'steamcmd\steamapps\workshop'
@@ -12,7 +13,30 @@ if (!$ids) { return }
 foreach ($id in $ids) {
     if ($id -notmatch '^\d{6,12}$') { throw 'Invalid Workshop ID' }
 }
-if (!$InstallOnly) {
+$modSource = Join-Path $PSScriptRoot 'mod-source.txt'
+if ($Source -eq 'Auto') {
+    $Source = Get-DstSourceMode $PSScriptRoot
+    if ($Source -eq 'Local' -and [IO.File]::Exists($modSource) -and [IO.File]::ReadAllText($modSource).Trim() -eq 'SteamCMD') {
+        $Source = 'SteamCMD'
+    }
+}
+if ($Source -eq 'Local') {
+    $localCache = Get-DstWorkshop $ids
+    if ($localCache) {
+        Write-Host "复用本机创意工坊缓存，共 $(@($ids).Count) 个模组。"
+        $workshop = $localCache
+    } else {
+        $missing = @($ids | Where-Object { !(Get-DstWorkshop @($_)) })
+        $hint = if ($missing.Count) { $missing -join ', ' } else { '请将模组安装到同一个 Steam 库' }
+        if (!$Deploy) { throw "本机创意工坊文件不全，请在 Steam 订阅并完成下载后重试。$hint" }
+        Write-Host "本机缺少以下模组或缓存不完整：$hint"
+        $answer = Read-Host '请在 Steam 订阅后重新部署，或输入 Y 改用 SteamCMD 下载和更新模组。回车退出'
+        if ($answer -ne 'Y') { throw '已保留本机配置，下载完成后重新部署即可。' }
+        $Source = 'SteamCMD'
+    }
+}
+if ($Source -eq 'SteamCMD' -and !$InstallOnly) {
+    if ($Deploy) { Install-DstSteamCmd $PSScriptRoot }
     $commands = @('+login','anonymous')
     foreach ($id in $ids) { $commands += @('+workshop_download_item','322330',$id,'validate') }
     $commands += '+quit'
@@ -21,9 +45,9 @@ if (!$InstallOnly) {
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 foreach ($id in $ids) {
-    $source = Join-Path $workshop "content\322330\$id"
-    $legacy = Get-ChildItem -LiteralPath $source -Filter '*_legacy.bin' | Select-Object -First 1
-    if (!$legacy -and !(Test-Path -LiteralPath "$source\modinfo.lua")) { throw "Workshop item $id missing" }
+    $itemDir = Join-Path $workshop "content\322330\$id"
+    $legacy = Get-ChildItem -LiteralPath $itemDir -Filter '*_legacy.bin' | Select-Object -First 1
+    if (!$legacy -and !(Test-Path -LiteralPath "$itemDir\modinfo.lua")) { throw "Workshop item $id missing" }
     if ($DownloadOnly) { continue }
     if ($legacy) {
         $target = Join-Path $server "mods\workshop-$id"
@@ -41,7 +65,10 @@ foreach ($id in $ids) {
         $ugc = Join-Path $server "ugc_mods\Cluster_1\$shard"
         $dest = Join-Path $ugc "content\322330\$id"
         [IO.Directory]::CreateDirectory($dest) | Out-Null
-        Get-ChildItem -LiteralPath $source -Force | Copy-Item -Destination $dest -Force -Recurse
+        Get-ChildItem -LiteralPath $itemDir -Force | Copy-Item -Destination $dest -Force -Recurse
         Copy-Item -LiteralPath "$workshop\appworkshop_322330.acf" -Destination $ugc -Force
     }
+}
+if (!$Items -and !$DownloadOnly -and !$InstallOnly) {
+    [IO.File]::WriteAllText($modSource,$Source,[Text.Encoding]::ASCII)
 }

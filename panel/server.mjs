@@ -188,9 +188,11 @@ async function action(data) {
   validate(next,settings)
   const needsDownload = next.mods.filter(m => m.enabled && !settings.mods.some(old => old.id === m.id && old.enabled))
   if (needsDownload.length) {
-    busy = '正在从 Steam 下载模组'
+    busy = '正在准备 Steam 模组'
     try { await powershell('mods.ps1',['-Items',needsDownload.map(m => m.id).join(','),'-DownloadOnly'],600000) }
-    catch { throw new Error('Steam 模组下载未完成，原设置已保留。请检查创意工坊编号和网络。') }
+    catch { throw new Error(read(path.join(root,'source.txt')).trim()==='Local' && read(path.join(root,'mod-source.txt')).trim()!=='SteamCMD' ?
+      '请先在 Steam 创意工坊订阅并下载模组，再重试。原设置已保留。' :
+      'Steam 模组下载未完成，原设置已保留。请检查创意工坊编号和网络。') }
   }
   if (config().revision !== settings.revision) throw new Error('设置已更新，请刷新页面')
   if (running) await control('Stop')

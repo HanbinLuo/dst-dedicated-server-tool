@@ -1,4 +1,4 @@
-param([ValidateSet('Start','Stop','Run','Update','CheckStopped')] [string]$Action = 'Start')
+﻿param([ValidateSet('Start','Stop','Run','Update','CheckStopped')] [string]$Action = 'Start')
 $ErrorActionPreference = 'Stop'
 $server = Join-Path $PSScriptRoot 'server'
 $bin = Join-Path $server 'bin64'
@@ -90,6 +90,13 @@ if ($Action -eq 'Start') {
 $handle = [IO.File]::Open($lock, 'OpenOrCreate', 'ReadWrite', 'None')
 try {
     if ($Action -eq 'Update') {
+        . "$PSScriptRoot\sources.ps1"
+        if ((Get-DstSourceMode $PSScriptRoot) -eq 'Local') {
+            Copy-DstServer (Find-DstServer) $server
+            & "$PSScriptRoot\mods.ps1"
+            Write-Host '已从本机 Steam 库同步专服文件和模组。'
+            return
+        }
         $setup = Join-Path $server 'mods\dedicated_server_mods_setup.lua'
         $previous = if (Test-Path $setup) { [IO.File]::ReadAllBytes($setup) }
         try {
