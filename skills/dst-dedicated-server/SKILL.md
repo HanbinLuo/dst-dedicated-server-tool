@@ -1,0 +1,21 @@
+---
+name: dst-dedicated-server
+description: 在 Windows 上部署、启动和检查饥荒联机版专用服务器，协助用户在本机配置 Klei 令牌、管理员、SteamCMD、创意工坊模组和地表与洞穴。
+---
+
+# Windows 饥荒联机版专服
+
+## 部署
+
+1. 使用 Windows 的 MyDocuments 已知文件夹定位文档目录，检查其下的 `Klei\DoNotStarveTogether\DedicatedServer` 和 `Cluster_1`，并检查面板及专服进程。已有世界先向用户说明状态。保留原有进度、配置和手动暂停状态，避免重复开服。用户要求升级时，先保存关服并备份整个世界。
+2. 在部署目录以外的本地目录使用完整仓库。若只安装了本 Skill，从 https://github.com/HanbinLuo/dst-dedicated-server-tool 克隆仓库，确认根目录含 `一键部署.cmd`、`install.ps1`、`panel` 和 `preset`。检查安装脚本，确认有约 10 GB 可用空间。
+3. 在用户可操作的窗口从仓库根目录运行 `一键部署.cmd`。请用户在 [Klei 服务器管理页](https://accounts.klei.com/account/game/servers?game=DontStarveTogether) 登录并创建专服，在安装窗口的隐藏输入提示处粘贴令牌。安装器会写入 `Cluster_1\cluster_token.txt`。管理员 ID 以 `KU_` 开头，在本机输入，或留空稍后在面板填写。
+4. 等待 Node.js 校验、SteamCMD 匿名下载专服 343050 和创意工坊 322330 模组。出现错误先核对失败环节，修复后可重试。按用户的网络需求放行 Windows 专用网络 UDP 10999 和 11000，由用户处理系统提权提示。保留管理面板仅监听本机的设置。
+5. 打开 [本机面板](http://127.0.0.1:17888/)，确认没有运行中的世界后点击「启动服务器」。下次可直接运行安装目录的 `打开管理面板.cmd`。
+
+## 验收和维护
+
+- 查询 `GET http://127.0.0.1:17888/api/status`，只展示必要的状态字段。等待 `ready` 为真、`Master` 与 `Caves` 均为「已连接」、`status` 为「运行中」。核对已启用模组均加载。无人自动暂停属于正常状态。
+- 若启动失败，检查两个世界各自的 `server_log.txt`，区分账号验证、模组加载和世界连接问题。只汇报脱敏后的错误摘要。本机连接成功无法证明公网连通。
+- 保存关服后再迁移。同一个世界同时只在一台电脑运行。回滚前确认快照和用户意图，核实已保存回滚前备份。
+- 令牌、密码、通信密钥、管理员 ID、Steam 凭据均在本机处理。不要让用户在聊天中粘贴这些信息。不要提交或上传这些信息、个人路径、存档、日志或备份。

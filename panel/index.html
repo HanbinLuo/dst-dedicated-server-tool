@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>荒野营地 · 饥荒联机版专服</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/scene.js"></script>
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><i data-icon="tent"></i>荒野营地</div>
+  <nav><button data-page="home" class="active">控制台</button><button data-page="snapshots">存档快照</button><button data-page="settings">服务器设置</button><button data-page="logs">运行日志</button></nav>
+  <div class="local"><i data-icon="monitor"></i>本机管理</div>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <canvas id="landscape" aria-hidden="true"></canvas>
+    <div class="intro">
+      <div id="status">正在连接</div>
+      <h1 id="name">饥荒联机版专服</h1>
+      <div class="details"><span><i data-icon="leaf"></i>生存模式</span><span id="protection"></span><span id="version"></span></div>
+      <div class="actions">
+        <button class="primary" id="power" disabled>连接中</button>
+        <button id="manual" hidden>暂停</button>
+        <button id="restart" disabled><i data-icon="refresh"></i>重启</button>
+      </div>
+    </div>
+  </section>
+  <p id="notice" role="status" hidden></p>
+  <div id="home" class="columns">
+    <aside>
+      <section class="card capacity">
+        <div class="row"><h2>在线玩家</h2><button class="text" id="editLimit">调整上限<i data-icon="chevron"></i></button></div>
+        <div class="count"><strong id="online">—</strong><span id="limit"></span><span id="sync"></span></div>
+        <div id="seats"></div>
+      </section>
+      <section class="card">
+        <div class="row"><h2>世界状态</h2><i data-icon="globe"></i></div>
+        <div id="worlds"></div>
+      </section>
+    </aside>
+    <section class="card mods">
+      <div class="row"><h2>服务器模组 <small id="modcount"></small></h2><button class="text" id="add"><i data-icon="plus"></i>添加模组</button></div>
+      <div id="modlist"></div>
+    </section>
+  </div>
+  <section class="card" id="snapshots" hidden>
+    <div class="row"><h2>存档快照</h2><button class="primary" id="snapshot" disabled><i data-icon="save"></i>立即存档</button></div>
+    <p class="hint">地表与洞穴同步回滚。回滚前会备份当前进度，运行中的服务器将保存并重启。</p>
+    <div id="points"></div>
+    <div id="previous" hidden>
+      <h2>回滚前备份</h2>
+      <div id="archives"></div>
+    </div>
+  </section>
+  <section class="card" id="settings" hidden>
+    <div class="row"><h2>服务器设置</h2><span>Cluster_1</span></div>
+    <div class="fields">
+      <label>房间名称<input id="room" maxlength="80"></label>
+      <label>人数上限<input id="max" type="number" min="1" max="64" step="1"></label>
+      <div class="roomPassword">
+        <span id="passwordLabel">房间密码</span>
+        <div><button id="reveal"><i data-icon="eye"></i>查看当前密码</button><button id="changePassword">更换密码</button></div>
+      </div>
+      <label>管理员 Klei ID<input id="admins" placeholder="多个 ID 用逗号隔开"></label>
+      <label class="toggle">无人时暂停<input id="pause" type="checkbox" role="switch"></label>
+      <label class="toggle">允许玩家对战（PvP）<input id="pvp" type="checkbox" role="switch"></label>
+    </div>
+  </section>
+  <section class="card" id="logs" hidden>
+    <div class="row"><h2>运行日志</h2><select id="shard" aria-label="选择世界"><option value="0">地表</option><option value="1">洞穴</option></select></div>
+    <pre id="events"></pre>
+  </section>
+  <div id="saveBar" hidden><span>有未保存的修改</span><button id="cancel">撤销</button><button id="save" class="primary">保存</button></div>
+</main>
+<dialog id="modal">
+  <form id="dialogForm">
+    <div class="row"><h2 id="dialogTitle"></h2><button type="button" class="icon" id="close" aria-label="关闭"><i data-icon="x"></i></button></div>
+    <div id="dialogContent"></div>
+    <div class="end"><button type="button" id="back">取消</button><button id="confirm" class="primary">确认</button></div>
+  </form>
+</dialog>
+</body></html>

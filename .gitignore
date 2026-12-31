@@ -1,0 +1,17 @@
+cluster_token.txt
+adminlist.txt
+cluster.ini
+**/Cluster_1/
+**/Backups/
+**/ModUpdate/
+**/control.log
+**/server_log.txt
+**/server_chat_log.txt
+**/panel-error.log
+**/steamcmd/
+**/server/
+**/runtime/
+*.zip
+*.7z
+*.lnk
+.DS_Store
