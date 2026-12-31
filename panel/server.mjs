@@ -7,7 +7,9 @@ import {setTimeout as wait} from 'node:timers/promises'
 import {randomBytes} from 'node:crypto'
 import {root,cluster,shards,config,validate,save,roomPassword} from './settings.mjs'
 import {history,restore,recover} from './snapshots.mjs'
+import {createRoster} from './players.mjs'
 
+const roster = createRoster(cluster,shards)
 const run = promisify(execFile)
 const host = '127.0.0.1:17888'
 const site = 'http://' + host
@@ -30,8 +32,11 @@ function tail(file, size = 262144, includeStart = false) {
   } finally { fs.closeSync(fd) }
 }
 
-function workers() {
-  const last = tail(path.join(root,'control.log'),8192).trim().split(/\r?\n/).at(-1)
+function workerKey() {
+  return tail(path.join(root,'control.log'),8192).trim().split(/\r?\n/).at(-1)
+}
+
+function workers(last = workerKey()) {
   const entry = last.match(/^(\S+) Master (\d+), Caves (\d+)$/)
   if (!entry) return []
   return entry.slice(2).map(value => {
@@ -78,13 +83,15 @@ async function refreshLobby(id) {
 }
 
 function state() {
-  const pids = workers()
+  const session = workerKey()
+  const pids = workers(session)
   const worlds = shards.map((shard,i) => world(shard,pids[i]))
   const running = pids.some(Boolean)
   const ready = worlds.every(w => w.status === '已连接')
   const sid = worlds[0].sid
   if (ready) void refreshLobby(sid)
-  const online = ready && lobby.id === sid && Date.now()-lobby.time < 80000 ? lobby.count : null
+  const players = roster(ready ? session : null)
+  const lobbyCount = ready && lobby.id === sid && Date.now()-lobby.time < 80000 ? lobby.count : null
   const settings = config()
   const missing = ready && settings.mods.some(m => m.enabled && worlds.some(w => !w.mods.includes(m.id)))
   const status = !running ? '已停止' : worlds.some(w => w.status === '启动失败') ? '启动失败' :
@@ -92,7 +99,7 @@ function state() {
   const paused = worlds.some(w=>w.paused)
   const pauseStatus = !ready ? '' : worlds.every(w=>w.paused) ? '手动暂停' :
     paused ? '暂停未同步' : worlds.every(w=>w.idle) && settings.pause ? '无人自动暂停' : ''
-  return {settings,running,status,worlds,online,busy,ready,paused,pauseStatus,history:history(),
+  return {settings,running,status,worlds,players,online:players?.length ?? lobbyCount,lobbyCount,busy,ready,paused,pauseStatus,history:history(),
     version:read(path.join(root,'server','version.txt')).trim()}
 }
 

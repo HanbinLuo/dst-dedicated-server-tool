@@ -77,7 +77,7 @@ export function config() {
   return {
     revision, name: get('cluster_name'), max: Number(get('max_players')), pause: get('pause_when_empty') === 'true',
     pvp: get('pvp') === 'true', hasPassword: Boolean(get('cluster_password')),
-    admins: adminText.trim().split(/\s+/).filter(Boolean), mods: parseMods(master),
+    admins: [...new Set(adminText.trim().split(/[,，;；\s]+/).filter(Boolean))], mods: parseMods(master),
     different: JSON.stringify(parseMods(master)) !== JSON.stringify(parseMods(caves))
   }
 }
@@ -89,7 +89,7 @@ export function validate(next, current) {
   requireValid(Number.isInteger(next.max) && next.max >= 1 && next.max <= 64, '人数上限应为 1 到 64 的整数')
   requireValid(typeof next.pause === 'boolean' && typeof next.pvp === 'boolean')
   requireValid(typeof next.password === 'string' && /^[!-~]{0,32}$/.test(next.password), '新密码最多 32 个英文字符、数字或符号，不含空格')
-  requireValid(Array.isArray(next.admins) && next.admins.length <= 32 && next.admins.every(a => /^KU_[A-Za-z0-9_-]{8,32}$/.test(a)), '管理员请填写 KU_ 开头的 Klei ID')
+  requireValid(Array.isArray(next.admins) && next.admins.length <= 32 && next.admins.every(a => typeof a === 'string' && /^KU_[A-Za-z0-9_-]{8,32}$/.test(a)), '管理员最多 32 人，请填写 KU_ 开头的 Klei ID')
   requireValid(Array.isArray(next.mods) && next.mods.length <= 80 && new Set(next.mods.map(m => m.id)).size === next.mods.length, '模组编号重复或超出数量上限')
   const known = new Map(current.mods.map(m => [m.id, m]))
   for (const mod of next.mods) {

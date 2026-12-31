@@ -35,6 +35,8 @@
         <div class="row"><h2>在线玩家</h2><button class="text" id="editLimit">调整上限<i data-icon="chevron"></i></button></div>
         <div class="count"><strong id="online">—</strong><span id="limit"></span><span id="sync"></span></div>
         <div id="seats"></div>
+        <div id="players" aria-label="在线玩家与 Klei ID"></div>
+        <button class="text" id="manageAdmins">管理员名单<i data-icon="chevron"></i></button>
       </section>
       <section class="card">
         <div class="row"><h2>世界状态</h2><i data-icon="globe"></i></div>
@@ -64,10 +66,14 @@
         <span id="passwordLabel">房间密码</span>
         <div><button id="reveal"><i data-icon="eye"></i>查看当前密码</button><button id="changePassword">更换密码</button></div>
       </div>
-      <label>管理员 Klei ID<input id="admins" placeholder="多个 ID 用逗号隔开"></label>
       <label class="toggle">无人时暂停<input id="pause" type="checkbox" role="switch"></label>
       <label class="toggle">允许玩家对战（PvP）<input id="pvp" type="checkbox" role="switch"></label>
     </div>
+    <section id="adminPanel">
+      <div class="row"><h2>管理员名单 <small id="adminCount"></small></h2><button class="text" id="addAdmin"><i data-icon="plus"></i>添加管理员</button></div>
+      <p class="hint">可批量添加 Klei ID，或从控制台的在线玩家中选择。保存并重启后生效。</p>
+      <div id="admins"></div>
+    </section>
   </section>
   <section class="card" id="logs" hidden>
     <div class="row"><h2>运行日志</h2><select id="shard" aria-label="选择世界"><option value="0">地表</option><option value="1">洞穴</option></select></div>

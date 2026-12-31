@@ -38,9 +38,15 @@ function Initialize-Account {
         [IO.File]::WriteAllText($file,$value,$utf8)
     }
     if (!(Test-Path "$cluster\adminlist.txt")) {
-        $admin = (Read-Host '填写管理员的 Klei ID（KU_ 开头），回车可稍后在面板配置').Trim()
-        if ($admin -and $admin -notmatch '^KU_[a-zA-Z0-9_-]{8,32}$') { throw 'Klei ID 格式错误' }
-        [IO.File]::WriteAllText("$cluster\adminlist.txt",$admin,$utf8)
+        $line = Read-Host '管理员 Klei ID（可用逗号或空格分隔多个，回车跳过）'
+        $ids = [Collections.Generic.List[string]]::new()
+        foreach ($id in ($line -split '[,，;；\s]+')) {
+            if (!$id -or $ids.Contains($id)) { continue }
+            if ($id -cnotmatch '^KU_[a-zA-Z0-9_-]{8,32}$') { throw 'Klei ID 格式错误' }
+            $ids.Add($id)
+        }
+        if ($ids.Count -gt 32) { throw '管理员最多 32 人' }
+        [IO.File]::WriteAllLines("$cluster\adminlist.txt",$ids.ToArray(),$utf8)
     }
 }
 

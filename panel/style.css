@@ -119,3 +119,27 @@ dialog::backdrop{background:#050909b8;backdrop-filter:blur(3px)}
 }
 @media(max-width:1020px){.columns{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1.4fr}.world{padding:10px 0}.card{padding:18px}.world .tile{width:37px;height:37px}.bar{gap:30px}}
 @media(max-width:700px){.wrap{width:93%}.bar{height:auto;flex-wrap:wrap;gap:6px;padding-top:14px}nav{order:3;width:100%;height:48px;gap:26px}nav button{font-size:14px}.intro{padding:23px 18px}.hero:after{background:linear-gradient(90deg,#131c1be6,#15212077 60%,transparent)}.details{gap:10px;flex-wrap:wrap;color:#edf4f0}.actions{margin-top:32px}.actions button{min-width:85px;padding:9px 12px}.columns,aside,.fields,#modlist{grid-template-columns:1fr}.columns,aside{gap:13px}main.wrap{padding-top:16px}.card{padding:17px}.mod{padding:13px 0}#saveBar{gap:7px;padding:12px;font-size:12px}#saveBar button{padding:9px 11px}.count{margin:6px 0}.world{padding:14px 0}#status{text-shadow:0 1px 5px black}.hero h1{text-shadow:0 2px 7px #0009}}
+
+#players{margin:14px 0;max-height:345px;overflow:auto}
+.playerRow+.playerRow{border-top:1px solid var(--border);margin-top:10px;padding-top:9px}
+.playerRow .row{gap:10px;color:#e4ece6}
+.playerRow b{font-weight:500;overflow-wrap:anywhere;unicode-bidi:isolate}
+.playerRow small{white-space:nowrap;color:var(--mint);margin:0}
+.idLine,.adminRow{display:flex;align-items:center;gap:10px}
+.idLine{flex-wrap:wrap;row-gap:4px}
+.idLine code{font:14px/1.7 Consolas,monospace;overflow-wrap:anywhere;user-select:all;color:#cbd6d0}
+.idLine .text{font-size:12px}
+.idLine button:first-of-type{color:#a6c9e3}
+.idLine button:last-child:not(:first-of-type),.roleTag{margin-left:auto}
+.roleTag{font-size:12px;color:var(--mint)}
+#manageAdmins{border-top:1px solid var(--border);padding-top:12px;width:100%;justify-content:space-between}
+.roomPassword{grid-column:1/-1}
+#adminPanel{border-top:1px solid var(--border);padding-top:18px;margin-top:24px}
+#adminPanel .hint{margin:6px 0 16px;font-size:13px}
+#admins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px}
+.adminRow{justify-content:space-between;padding:10px 16px;background:#161b1b;border:1px solid var(--border);border-radius:10px}
+.adminRow small{margin:0;overflow-wrap:anywhere}
+.adminRow>button{color:#efac99;flex:none}
+.adminDiff{white-space:pre-line;overflow-wrap:anywhere}
+textarea{width:100%;color:inherit;font:14px/1.6 Consolas,monospace;background:#111717;border:1px solid #3d4745;border-radius:8px;padding:10px;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}

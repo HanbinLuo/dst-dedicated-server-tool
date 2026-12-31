@@ -170,11 +170,121 @@ function renderMods(){
     return row
   }))
 }
+const idPattern=/^KU_[A-Za-z0-9_-]{8,32}$/
+let lastRoster=''
+function idLine(id){
+  const row=el('div','idLine')
+  const code=el('code','',id)
+  const copy=el('button','text','复制')
+  copy.setAttribute('aria-label','复制 Klei ID '+id)
+  copy.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(id)
+      copy.textContent='已复制'
+      setTimeout(()=>copy.textContent='复制',1600)
+    }catch{
+      window.getSelection().selectAllChildren(code)
+      notify('已选中 Klei ID，请按 Ctrl+C 复制。')
+    }
+  }
+  row.append(code,copy)
+  return row
+}
+function renderRoster(){
+  const {players,settings,running,ready,busy,lobbyCount}=current
+  const key=JSON.stringify([players,settings.admins,draft.admins,running,ready,!!busy,sending,lobbyCount])
+  if(lastRoster===key)return
+  lastRoster=key
+  const list=$('players')
+  list.replaceChildren()
+  if(!players?.length){
+    list.append(el('small','',!running?'开服后可查看玩家的 Klei ID':!ready?'等待两个世界连接':
+      !players?'暂时无法读取玩家名单':lobbyCount>0?'正在等待本机与大厅人数同步':'暂无在线玩家'))
+  }
+  for(const {id,name,shards} of players||[]){
+    const row=el('div','playerRow')
+    const title=el('div','row')
+    title.append(el('b','',name || '未获取昵称'),el('small','',shards.length>1?'跨世界切换中':shards[0]==='Master'?'地表':'洞穴'))
+    const line=idLine(id)
+    const saved=settings.admins.includes(id)
+    if(draft.admins.includes(id)){
+      line.append(el('span','roleTag',saved?'管理员':'待添加'))
+    }else{
+      const button=el('button','text',saved?'撤销移除':'设为管理员')
+      button.disabled=!!busy||sending
+      button.onclick=()=>{
+        if(!current.players?.some(p=>p.id===id))return
+        if(!addAdmins([id]))return
+        notify('已加入管理员草稿，保存后生效。')
+      }
+      line.append(button)
+    }
+    row.append(title,line)
+    list.append(row)
+  }
+  if(players?.length && lobbyCount!=null && lobbyCount!==players.length){
+    list.append(el('small','','Klei 大厅显示 '+lobbyCount+' 人，可能存在同步延迟。'))
+  }
+  $('adminCount').textContent=draft.admins.length+' / 32'
+  const names=new Map((players||[]).map(p=>[p.id,p.name]))
+  const entries=draft.admins.map(id=>{
+    const card=el('div','adminRow')
+    const label=el('div')
+    const status=!settings.admins.includes(id)?'待添加':names.has(id)?'在线':'已配置'
+    label.append(el('small','', [names.get(id),status].filter(Boolean).join(' · ')),idLine(id))
+    const remove=el('button','text','移除')
+    remove.setAttribute('aria-label','移除管理员 '+id)
+    remove.onclick=()=>{
+      draft.admins=draft.admins.filter(a=>a!==id)
+      changed()
+      notify('已从管理员草稿移除，保存后生效。')
+      renderRoster()
+    }
+    card.append(label,remove)
+    return card
+  })
+  $('admins').replaceChildren(...entries)
+  if(!entries.length)$('admins').append(el('small','','尚未配置管理员'))
+}
+function addAdmins(ids){
+  const combined=[...new Set([...draft.admins,...ids])]
+  if(combined.length>32){notify('管理员最多 32 人。');return false}
+  if(combined.length===draft.admins.length)return false
+  draft.admins=combined
+  changed()
+  renderRoster()
+  return true
+}
+$('manageAdmins').onclick=()=>{
+  show('settings')
+  $('adminPanel').scrollIntoView({block:'nearest'})
+}
+$('addAdmin').onclick=()=>{
+  const field=el('label','','Klei ID')
+  const input=el('textarea')
+  input.placeholder='粘贴一个或多个 KU_ 开头的 ID'
+  input.rows=4
+  input.maxLength=1800
+  input.spellcheck=false
+  input.required=true
+  input.oninput=()=>input.setCustomValidity('')
+  field.append(input)
+  dialog('添加管理员',[field,el('small','','多个 ID 可用换行、空格、逗号或分号分隔，重复项自动合并。')],'加入名单',()=>{
+    const ids=input.value.split(/[,，;；\s]+/).filter(Boolean)
+    const size=new Set([...draft.admins,...ids]).size
+    const error=!ids.length||ids.some(id=>!idPattern.test(id))?'请检查每个 Klei ID，须以 KU_ 开头。':
+      size>32?'最多添加 32 名管理员。':size===draft.admins.length?'这些 ID 已在名单中。':''
+    if(error){input.setCustomValidity(error);input.reportValidity();return false}
+    addAdmins(ids)
+    notify('已更新管理员草稿，保存后生效。')
+  })
+  input.focus()
+}
 function reset(){
   draft=structuredClone(current.settings)
   $('room').value=draft.name
   $('max').value=draft.max
-  $('admins').value=draft.admins.join(', ')
+  renderRoster()
   $('pause').checked=draft.pause
   $('pvp').checked=draft.pvp
   $('passwordLabel').textContent=draft.hasPassword?'房间密码 · 已设置':'房间密码 · 未设置'
@@ -245,7 +355,8 @@ function render(data){
   $('manual').title=data.paused?'解除手动暂停，无人时仍遵循自动暂停设置':'同时暂停地表和洞穴'
   $('online').textContent=running?(online??'—'):0
   $('limit').textContent='/ '+settings.max
-  $('sync').textContent=!running?'离线':online===null?'大厅待同步':'Klei 大厅'
+  $('sync').textContent=!running?'离线':data.players?'本机名单':online===null?'待同步':'Klei 大厅'
+  renderRoster()
   $('seats').replaceChildren(...Array.from({length:Math.min(settings.max,64)},(_,i)=>el('span',i<online?'filled':'')))
   $('worlds').replaceChildren(...data.worlds.map((world,index)=>{
     const row=el('div','world')
@@ -299,9 +410,18 @@ $('snapshot').onclick=()=>execute({operation:'snapshot'})
 $('save').onclick=()=>{
   if(!$('max').reportValidity())return
   const settings={...draft,name:$('room').value,max:$('max').valueAsNumber,password:draft.password || '',
-    admins:$('admins').value.split(/[,，\s]+/).filter(Boolean),pause:$('pause').checked,pvp:$('pvp').checked}
+    pause:$('pause').checked,pvp:$('pvp').checked}
   const payload={operation:'save',restart:current.running,settings}
-  if(current.running)confirmAction('保存并重启','将备份配置并保存世界，重启后启用新设置。在线玩家需要重新加入。',payload)
+  const added=settings.admins.filter(id=>!current.settings.admins.includes(id))
+  const removed=current.settings.admins.filter(id=>!settings.admins.includes(id))
+  if(added.length||removed.length){
+    const content=[]
+    if(added.length)content.push(el('p','adminDiff','新增管理员（授予管理权限）\n'+added.join('\n')))
+    if(removed.length)content.push(el('p','adminDiff','移除管理员\n'+removed.join('\n')))
+    if(!settings.admins.length)content.push(el('p','adminDiff','保存后管理员名单将为空。'))
+    if(current.running)content.push(el('p','','保存世界并重启后生效，在线玩家需要重新加入。'))
+    dialog('确认管理员变更',content,current.running?'保存并重启':'保存设置',()=>{void execute(payload)})
+  }else if(current.running)confirmAction('保存并重启','将备份配置并保存世界，重启后启用新设置。在线玩家需要重新加入。',payload)
   else void execute(payload)
 }
 async function poll(){
