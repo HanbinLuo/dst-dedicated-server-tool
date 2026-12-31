@@ -12,7 +12,7 @@ Windows 饥荒联机版专用服务器开服工具，包含 SteamCMD 安装、�
 
 仓库只包含公开的程序、脚本、模组配置模板和部署说明。令牌、密码、管理员 ID、世界存档与日志都在本机生成，不应提交到 Git。
 
-[查看部署 Skill](skills/dst-dedicated-server/SKILL.md) · [下载 Windows 部署包](https://github.com/HanbinLuo/dst-dedicated-server-tool/archive/refs/heads/main.zip)
+[世界预设与服务器模组](#世界预设与服务器模组) · [查看部署 Skill](skills/dst-dedicated-server/SKILL.md) · [下载 Windows 部署包](https://github.com/HanbinLuo/dst-dedicated-server-tool/archive/refs/heads/main.zip)
 
 ## 在另一台电脑部署
 
@@ -21,7 +21,37 @@ Windows 饥荒联机版专用服务器开服工具，包含 SteamCMD 安装、�
 3. 脚本生成随机房间密码和世界间通信密钥。首次安装从 Node.js 官网下载经过 SHA-256 校验的独立运行时，从 Steam 下载 SteamCMD、服务端 343050 和创意工坊 322330 的模组。下载中断后可以重新运行。
 4. 根据提示选择是否允许 Windows 专用网络上的游戏入站连接。浏览器打开后，点击「启动服务器」。等待地表、洞穴均为「已连接」，再从游戏大厅按房间名搜索。首次启动和创意工坊更新可能需要几分钟。
 
-默认新世界名为「荒野营地」，6 人生存、无人暂停、关闭 PvP，地表和洞穴使用预设的世界配置及 8 个模组参数。新世界地图随机生成。安装包只携带模板和管理程序。
+## 世界预设与服务器模组
+
+新建世界默认使用「荒野营地」预设，支持 **6 人合作生存**。地表和洞穴同时开放，关闭 PvP，最后一名玩家离开后自动暂停，保留最近 10 个存档快照。新地图随机生成。已有世界沿用本机配置和进度。
+
+| 世界 | 主要规则 | 完整配置 |
+| --- | --- | --- |
+| 地表 | 标准生存，开启海洋，地图大小、季节长度和野火按游戏默认设置 | [世界生成与规则](preset/Master/leveldataoverride.lua) · [模组参数](preset/Master/modoverrides.lua) |
+| 洞穴 | 标准洞穴，开启酸雨，不生成道路，地震频率使用游戏默认值 | [世界生成与规则](preset/Caves/leveldataoverride.lua) · [模组参数](preset/Caves/modoverrides.lua) |
+
+两个世界都启用幽灵、幽灵理智损耗和复活生命上限惩罚，关闭绚丽之门复活。[房间模板](preset/cluster.ini.template)中的密码和世界通信密钥由安装器在本机随机生成。
+
+### 已启用的 8 个模组
+
+地表和洞穴使用相同的参数。下表版本来自核对时的本机安装文件。安装器按编号从 Steam 创意工坊下载，后续版本可能变化。点击编号可打开对应的创意工坊页面。
+
+| 模组 | 创意工坊 ID | 核对版本 | 当前设置 |
+| --- | --- | --- | --- |
+| 史诗血量条 · Epic Healthbar | [1185229307](https://steamcommunity.com/sharedfiles/filedetails/?id=1185229307) | 105 | 血条目标设为史诗生物，开启阶段标记、伤害数字和伤害抗性显示，关闭全局血量与全局伤害数字 |
+| 智能小木牌 · Smart Minisign | [1595631294](https://steamcommunity.com/sharedfiles/filedetails/?id=1595631294) | 1.1.8 | 自动绘制物品图案，允许换皮肤，冰箱和盐盒的小木牌关闭 |
+| 攻击范围显示 · Display Attack Range | [2078243581](https://steamcommunity.com/sharedfiles/filedetails/?id=2078243581) | 1.5 | 生物锁定目标时显示命中范围，包含投射物，攻击提示为红色 |
+| Show Me（中文） | [2287303119](https://steamcommunity.com/sharedfiles/filedetails/?id=2287303119) | 1.0.0 | 自动选择语言，高亮容器、地面和背包物品，显示燃料信息，关闭范围显示 |
+| 虫洞标记 · Wormhole Marks | [362175979](https://steamcommunity.com/sharedfiles/filedetails/?id=362175979) | 1.4.5 | 标记配对虫洞，隐藏探索迷雾下的标记 |
+| 全球定位 · Global Positions | [378160973](https://steamcommunity.com/sharedfiles/filedetails/?id=378160973) | 1.7.6 | 共享探图进度，显示玩家位置，允许地图标记，用木炭触发营火信号 |
+| 更好的冰箱 · Better Ice Box（修复版） | [3858272865](https://steamcommunity.com/sharedfiles/filedetails/?id=3858272865) | 1.0.1 | 冰箱内食物恢复新鲜度，`icebox_freeze = "-5"` |
+| 物品查找 · FinderMod | [786654500](https://steamcommunity.com/sharedfiles/filedetails/?id=786654500) | 1.14 | 手持物品或指向制作材料时，高亮附近含有该物品的容器 |
+
+**一键部署**会根据新世界的模组设置生成下载清单。玩家加入时，按游戏提示下载或更新所需模组。可以在本机面板调整模组，保存并重启后生效。
+
+**手动部署**可将[下载清单](preset/dedicated_server_mods_setup.lua)中的条目合并到服务端的 `mods/dedicated_server_mods_setup.lua`，再将上表链接的两份 `modoverrides.lua` 分别放入新世界的 `Master` 和 `Caves` 目录。下载清单决定获取哪些模组，各世界的配置决定启用哪些模组及其参数。修改已有世界前请保存关服并备份。
+
+启动完成后，在面板确认地表和洞穴都显示「已连接」。使用原样预设时，两个世界各自的 `server_log.txt` 中应能找到表中全部 8 个编号对应的 `Loading mod: workshop-<编号>` 记录。
 
 ## 日常操作
 
